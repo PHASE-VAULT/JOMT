@@ -140,6 +140,8 @@
     "Beech branch": ["Buchenzweig","Branche de hêtre","Rama de haya","Ramo di faggio"],
     "Oak branch": ["Eichenzweig","Branche de chêne","Rama de roble","Ramo di quercia"],
     "Birch twig": ["Birkenzweig","Rameau de bouleau","Ramita de abedul","Rametto di betulla"],
+    "Ash branch": ["Eschenzweig","Branche de frêne","Rama de fresno","Ramo di frassino"],
+    "Apple branch": ["Apfelzweig","Branche de pommier","Rama de manzano","Ramo di melo"],
     "Willow branch": ["Weidenzweig","Branche de saule","Rama de sauce","Ramo di salice"],
     "Eucalyptus": ["Eukalyptus","Eucalyptus","Eucalipto","Eucalipto"],
     "Olive branch": ["Olivenzweig","Rameau d'olivier","Rama de olivo","Ramo d'ulivo"],

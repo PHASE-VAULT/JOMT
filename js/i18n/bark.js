@@ -76,6 +76,7 @@
     "Maple (mature)": ["Ahorn (alt)","Érable (mature)","Arce (maduro)","Acero (maturo)"],
     "Beech": ["Buche","Hêtre","Haya","Faggio"],
     "Silver birch": ["Hängebirke","Bouleau verruqueux","Abedul plateado","Betulla bianca"],
+    "Apple tree": ["Apfelbaum","Pommier","Manzano","Melo"],
     "Aspen / poplar": ["Espe / Pappel","Tremble / peuplier","Álamo temblón / chopo","Pioppo tremulo / pioppo"],
     "Plane tree (sycamore)": ["Platane","Platane","Plátano de sombra","Platano"],
     "Scots pine": ["Waldkiefer","Pin sylvestre","Pino silvestre","Pino silvestre"],
