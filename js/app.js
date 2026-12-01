@@ -58,6 +58,14 @@
     const [w, h] = parseAspect(aspect) || [1, 1];
     return w >= h ? [long, Math.max(1, Math.round((long * h) / w))] : [Math.max(1, Math.round((long * w) / h)), long];
   }
+  // 16:9 / 9:16 exports at 1K and up use the usual screen resolutions instead of the power-of-two long side
+  const SCREEN_16_9 = { 1024: [1920, 1080], 2048: [2560, 1440], 4096: [3840, 2160], 8192: [7680, 4320] };
+  function exportDims(tab) {
+    const a = parseAspect(aspectOf(tab)), sc = SCREEN_16_9[S.exportSize];
+    if (a && sc && a[0] * 9 === a[1] * 16) return sc.slice();
+    if (a && sc && a[0] * 16 === a[1] * 9) return [sc[1], sc[0]];
+    return dims(aspectOf(tab), S.exportSize);
+  }
 
   /* ---------- tabs ---------- */
   function createTab(type, src) {
@@ -731,7 +739,7 @@
   function status() {
     const tab = cur();
     if (!tab || !lastBuf) return;
-    const [eW, eH] = dims(aspectOf(tab), S.exportSize);
+    const [eW, eH] = exportDims(tab);
     const parts = [U.t('Preview {0}', `${lastBuf.width}×${lastBuf.height}`), `${lastPreviewMs.toFixed(0)} ms`, U.t('Export {0}', `${eW}×${eH}`)];
     if (lastInfo.sheet) {
       const n = lastInfo.sheet.n;
@@ -1349,7 +1357,7 @@
   async function doExport(copy) {
     const tab = cur();
     if (!tab) return false;
-    const [W, H] = dims(aspectOf(tab), S.exportSize);
+    const [W, H] = exportDims(tab);
     // the clipboard holds one image: Copy always takes the combined image
     const layers = (!copy && exportLayersOf(tab)) || [null];
     showBusy(U.t('Rendering {0}…', `${W} × ${H}`));

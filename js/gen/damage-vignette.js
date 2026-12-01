@@ -155,7 +155,7 @@
 
       /* ---------- grid: everything sampled at ~400 nodes per short side ---------- */
       const st = Math.max(1, S / 400), gw = Math.ceil(W / st) + 2, gh = Math.ceil(H / st) + 2, N = gw * gh;
-      const du = (2 * st) / S; // node spacing in metric units
+      const du = (2 * st) / S, px = 2 / S; // node spacing / one pixel in metric units
       const uOf = (i) => (i * st * 2 - W) / S, vOf = (j) => (j * st * 2 - H) / S;
 
       /* ---------- shape metric r: 0 at the center (short axis), 1 at the screen edge ---------- */
@@ -218,26 +218,46 @@
         }
       };
 
-      /* ---------- veins / cracks: distance-like value, 0 on a line ---------- */
+      /* ---------- veins / cracks: cell-edge fields (f2 - f1, 0 on a line) for the main and the finer lines ---------- */
+      const LO = [0, 0];
       const lineAt = (cracks, vk, s, u, v) => {
         const vw = vk * 0.7, wx = U.perlin(u * vw, v * vw, 0, 0, s + 31) * 0.7, wy = U.perlin(u * vw + 9.1, v * vw, 0, 0, s + 32) * 0.7;
+        // (U.worley returns a shared object: read it before the next call)
         if (cracks) {
           const x = u * vk + wx * 0.4, y = v * vk + wy * 0.4;
-          // (U.worley returns a shared object: read it before the next call)
           let w = U.worley(x, y, 0, 0, s + 33);
-          const e1 = w.f2 - w.f1;
+          LO[0] = w.f2 - w.f1;
           w = U.worley(x * 2.3, y * 2.3, 0, 0, s + 34); // finer secondary cracks
-          return Math.min(e1 * 0.5, (w.f2 - w.f1) * 0.8);
+          LO[1] = w.f2 - w.f1;
+          return;
         }
         // capillaries: cell edges in polar coordinates, stretched toward the center so they creep inward as
-        // long branching lines; a finer layer adds side branches. Angular units widen with the radius,
-        // so the result is scaled by it to keep the line width on the long sides
+        // long branching lines; a finer layer adds side branches
         const vP = Math.max(4, Math.round(vk * 7));
         const rho = Math.hypot(u, v), x = (Math.atan2(v, u) / TAU + 0.5) * vP + wx * 0.5, y = rho * vk * 0.3 + wy * 0.5;
         let w = U.worley(x, y, vP, 0, s + 35);
-        const e1 = w.f2 - w.f1;
+        LO[0] = w.f2 - w.f1;
         w = U.worley(x * 2, y * 2.2, vP * 2, 0, s + 36);
-        return Math.min(e1 * 0.45, (w.f2 - w.f1) * 0.8) * clamp(rho / 1.2, 0.6, 1.8);
+        LO[1] = w.f2 - w.f1;
+      };
+      // distance to the nearest line in metric units, on the full grid. f2 - f1 is stretched very unevenly
+      // (polar mapping, domain warp, flat spots near cell corners), so each field is divided by its gradient
+      // length; the gradient uses the steeper one-sided difference per axis because the field has a kink
+      // right on the line. Finer lines count as farther away, so they come out thinner
+      const lineGrid = (R, need, cracks, vk, s) => {
+        const A = new Float32Array(N), B = new Float32Array(N), D = new Float32Array(N).fill(9), on = new Uint8Array(N);
+        for (let j = 0, o = 0; j < gh; j++) {
+          const v = vOf(j);
+          for (let i = 0; i < gw; i++, o++) if (need(R[o])) { lineAt(cracks, vk, s, uOf(i), v); A[o] = LO[0]; B[o] = LO[1]; on[o] = 1; }
+        }
+        const nrm = (F, o, i, j) => {
+          const f = F[o];
+          const l = i > 0 && on[o - 1] ? Math.abs(f - F[o - 1]) : 0, r = i < gw - 1 && on[o + 1] ? Math.abs(F[o + 1] - f) : 0;
+          const t = j > 0 && on[o - gw] ? Math.abs(f - F[o - gw]) : 0, b = j < gh - 1 && on[o + gw] ? Math.abs(F[o + gw] - f) : 0;
+          return (f * du) / Math.max(Math.hypot(Math.max(l, r), Math.max(t, b)), 1e-6);
+        };
+        for (let j = 0, o = 0; j < gh; j++) for (let i = 0; i < gw; i++, o++) if (on[o]) D[o] = Math.min(nrm(A, o, i, j), nrm(B, o, i, j) * 1.8);
+        return D;
       };
 
       /* ---------- blood: metaballs splatted into a density grid ---------- */
@@ -357,8 +377,8 @@
         } else if (l.type === 'veins' || l.type === 'cracks') {
           // lines grow inward from the edge, tapering at their front
           const reach = l.reach * g, lo = 1 - reach, R = baseGrid(l.shape), cracks = l.type === 'cracks';
-          const GV = half(R, (r) => r > lo - 0.08, (u, v) => lineAt(cracks, l.scale, s, u, v));
-          Object.assign(o, { R, GV, lo, vw: l.width * 0.1, a: l.opacity * Math.min(1, g * 2.5) });
+          const GV = lineGrid(R, (r) => r > lo - 0.03, cracks, l.scale, s);
+          Object.assign(o, { R, GV, lo, vw: l.width * 0.03, a: l.opacity * Math.min(1, g * 2.5) });
         } else if (l.type === 'tint') {
           o.a = l.opacity * aK;
         } else {
@@ -389,8 +409,9 @@
             } else if (l.t === 'veins' || l.t === 'cracks') {
               const r = L2(l.R, o, tx, ty);
               if (r <= l.lo) continue;
+              // half width tapers toward the growing front; ~1 px anti-aliased edge, sub-pixel lines fade out
               const m = smoothstep(l.lo, Math.max(l.lo + 0.05, 1), r), wv = l.vw * (0.25 + 0.75 * m);
-              a = (1 - smoothstep(wv * 0.5, wv + du * 0.25, L2(l.GV, o, tx, ty))) * m * l.a;
+              a = clamp((wv - L2(l.GV, o, tx, ty)) / px + 0.5) * Math.min(1, wv / px) * m * l.a;
               cr = l.c1[0]; cg = l.c1[1]; cb = l.c1[2];
             } else if (l.t === 'tint') {
               a = l.a; cr = l.c1[0]; cg = l.c1[1]; cb = l.c1[2];

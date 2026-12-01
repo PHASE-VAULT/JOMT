@@ -314,7 +314,7 @@ body.empty .welcome { display: block; overflow: auto; scrollbar-gutter: stable; 
 .icon-btn:hover { color: var(--text); border-color: var(--line2); }
 .icon-btn svg { width: 16px; height: 16px; }
 
-.controls { overflow-y: auto; padding-bottom: 16px; }
+.controls { overflow-y: auto; overflow-x: hidden; padding-bottom: 16px; }
 .section { border-bottom: 1px solid var(--line); }
 .section-head {
   width: 100%;
@@ -336,7 +336,8 @@ body.empty .welcome { display: block; overflow: auto; scrollbar-gutter: stable; 
 .section-head svg { width: 13px; height: 13px; transition: transform 0.15s; flex: none; }
 .section.collapsed .section-head svg { transform: rotate(-90deg); }
 .section.collapsed .section-body { display: none; }
-.section-body { padding: 0 14px 14px; display: grid; gap: 10px; }
+/* minmax(0, 1fr): long no-wrap content (list summaries) must not widen the column past the panel */
+.section-body { padding: 0 14px 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 
 .ctl { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 26px; }
 .ctl-range, .ctl-int, .ctl-list { display: block; }
@@ -494,7 +495,12 @@ input[type="color"]::-moz-color-swatch { border: 0; border-radius: 3px; }
 }
 .mini:hover:not(:disabled) { background: var(--panel3); color: var(--text); }
 .mini:disabled { opacity: 0.3; cursor: default; }
-.list-item-body { padding: 8px 10px 10px; display: grid; gap: 8px; }
+.list-item-body { padding: 8px 10px 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.list-item-title > span:not(.list-item-sum) { white-space: nowrap; flex: none; }
+.list-head { gap: 8px; }
+.list-head .ctl-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-btns { flex: none; }
+.ctl select { min-width: 0; }
 
 /* ---------- export ---------- */
 .export {
