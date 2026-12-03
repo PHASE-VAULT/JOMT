@@ -81,6 +81,7 @@
     "Surface texture": ["Oberflächenstruktur", "Texture de surface", "Textura de superficie", "Texture della superficie"],
     "Fine frosty noise in the ice": ["Feines, frostiges Rauschen im Eis", "Fin bruit givré dans la glace", "Ruido fino escarchado en el hielo", "Fine rumore brinato nel ghiaccio"],
     "px @ 512 for a single flake": ["px @ 512 bei einer einzelnen Flocke", "px @ 512 pour un seul flocon", "px @ 512 para un solo copo", "px @ 512 per un fiocco singolo"],
+    "Out-of-focus blur of the whole flake, any style (× flake radius)": ["Tiefenunschärfe der ganzen Flocke, in jedem Stil (× Flockenradius)", "Flou de mise au point sur tout le flocon, quel que soit le style (× rayon du flocon)", "Desenfoque de todo el copo, en cualquier estilo (× radio del copo)", "Sfocatura dell'intero fiocco, in qualsiasi stile (× raggio del fiocco)"],
     "× flake radius": ["× Flockenradius", "× rayon du flocon", "× radio del copo", "× raggio del fiocco"],
     "Ice color": ["Eisfarbe", "Couleur de la glace", "Color del hielo", "Colore del ghiaccio"],
     "Bright edges and ridges (fill for flat and line styles)": ["Helle Kanten und Grate (Füllung bei flachem und Linien-Stil)", "Bords clairs et arêtes (remplissage pour les styles plat et au trait)", "Bordes brillantes y crestas (relleno en los estilos plano y de línea)", "Bordi luminosi e creste (riempimento negli stili piatto e a linee)"],

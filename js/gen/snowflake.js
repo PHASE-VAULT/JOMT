@@ -5,7 +5,7 @@
    simple star and a "V"-branch icon flake. A small per-arm length variation and edge noise break the perfect
    symmetry. Looks: realistic translucent ice (bright rims, ridges along the arms, hexagonal growth rings,
    see-through body), flat cartoon fill with outline, constant-width line icon and a soft blurred snow
-   particle for VFX. Optional glow. A grid renders an atlas of different flakes (one per cell) for particle
+   particle for VFX. Optional glow and a defocus blur for any style (per atlas cell). A grid renders an atlas of different flakes (one per cell) for particle
    systems. Output: transparent sprite, on a background color, or a height map for the normal map mode. */
 (function () {
   'use strict';
@@ -175,6 +175,7 @@
       { key: 'lineWidth', label: 'Line width', type: 'range', min: 0.5, max: 12, step: 0.25, default: 3, show: (p) => p.style === 'line', tip: 'px @ 512 for a single flake' },
       { key: 'outline', label: 'Outline', type: 'range', min: 0, max: 8, step: 0.25, default: 2, show: (p) => p.style === 'flat', tip: 'px @ 512 for a single flake' },
       { key: 'blur', label: 'Softness', type: 'range', min: 0, max: 1, step: 0.01, default: 0.5, show: (p) => p.style === 'soft' },
+      { key: 'defocus', label: 'Blur', type: 'range', min: 0, max: 0.25, step: 0.005, default: 0, tip: 'Out-of-focus blur of the whole flake, any style (× flake radius)' },
       { key: 'glow', label: 'Glow', type: 'range', min: 0, max: 1, step: 0.01, default: 0.15 },
       { key: 'glowSize', label: 'Glow size', type: 'range', min: 0.02, max: 0.5, step: 0.01, default: 0.12, show: (p) => p.glow > 0, tip: '× flake radius' },
 
@@ -214,6 +215,7 @@
       const style = p.style || 'crystal', lineMode = style === 'line', soft = style === 'soft', flat = style === 'flat';
       const kRef = Math.min(W, H) / 512; // px @ 512 refers to the whole texture
       const col = U.hex(p.color), tint = U.hex(p.tint), gc = U.hex(p.glowColor), oc = U.hex(p.outlineColor), bg = U.hex(p.bgColor);
+      const defocus = Math.max(0, +p.defocus || 0);
 
       // one flake per cell
       const cells = [];
@@ -221,7 +223,7 @@
         const cs = seed + (j * g + i) * 7919, rnd = U.rng(cs + 1);
         const type = p.mix && g > 1 ? TYPES[Math.floor(rnd() * TYPES.length)] : TYPES.includes(p.type) ? p.type : 'dendrite';
         const scale = p.size * (g > 1 ? 1 - p.sizeVar * rnd() * 0.6 : 1);
-        const R = (S / 2) * scale / (1 + (p.glow > 0 ? p.glowSize * 0.5 : 0));
+        const R = (S / 2) * scale / (1 + (p.glow > 0 ? p.glowSize * 0.5 : 0) + defocus * 1.6);
         const rot = (p.rotation * RAD) + (g > 1 && p.rotVar ? rnd() * sector : 0);
         const armF = new Float64Array(A);
         for (let a = 0; a < A; a++) armF[a] = 1 - p.irregular * 0.12 * rnd();
@@ -295,6 +297,24 @@
           if (p.output === 'bg') {
             o[k4] = lerp(bg[0], r, a); o[k4 + 1] = lerp(bg[1], gg, a); o[k4 + 2] = lerp(bg[2], b, a); o[k4 + 3] = 255;
           } else { o[k4] = r; o[k4 + 1] = gg; o[k4 + 2] = b; o[k4 + 3] = clamp(a) * 255; }
+        }
+      }
+
+      // defocus blur, each atlas cell on its own so flakes don't bleed into their neighbours
+      if (defocus > 0) {
+        const edge = (i, n, c) => (i === 0 ? 0 : i === g ? n : Math.ceil(i * c));
+        for (let j = 0; j < g; j++) for (let i = 0; i < g; i++) {
+          const C = cells[j * g + i], x0 = edge(i, W, cw), x1 = edge(i + 1, W, cw), y0 = edge(j, H, ch), y1 = edge(j + 1, H, ch);
+          const w = x1 - x0, h = y1 - y0, rad = defocus * C.R * 2; // blurRGBA: sigma ≈ r / 2
+          if (w < 2 || h < 2 || rad < 0.5) continue;
+          const sub = new Uint8ClampedArray(w * h * 4);
+          for (let y = 0; y < h; y++) sub.set(o.subarray(((y0 + y) * W + x0) * 4, ((y0 + y) * W + x1) * 4), y * w * 4);
+          const B = U.blurRGBA(sub, w, h, rad, false);
+          for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            const s = (y * w + x) * 4, d = ((y0 + y) * W + x0 + x) * 4, al = B[s + 3];
+            const inv = al > 0.001 ? 255 / al : 0; // back from premultiplied
+            o[d] = B[s] * inv; o[d + 1] = B[s + 1] * inv; o[d + 2] = B[s + 2] * inv; o[d + 3] = al;
+          }
         }
       }
       ctx.putImageData(img, 0, 0);
